@@ -1,0 +1,71 @@
+{
+  "version": 4,
+  "reference_field_length_m": 105.0,
+  "reference_field_width_m": 65.0,
+  "dimensions_are_estimated": true,
+  "metric_ready": true,
+  "calibration_type": "center_circle_5_points",
+  "frame_time_seconds": 10.0,
+  "image_points": [
+    [
+      728.0,
+      567.0
+    ],
+    [
+      691.0,
+      499.0
+    ],
+    [
+      780.0,
+      664.0
+    ],
+    [
+      346.0,
+      603.0
+    ],
+    [
+      1075.0,
+      547.0
+    ]
+  ],
+  "field_points_m": [
+    [
+      52.5,
+      32.5
+    ],
+    [
+      52.5,
+      23.350000381469727
+    ],
+    [
+      52.5,
+      41.650001525878906
+    ],
+    [
+      43.349998474121094,
+      32.5
+    ],
+    [
+      61.650001525878906,
+      32.5
+    ]
+  ],
+  "homography_image_to_field": [
+    [
+      0.15362441696147888,
+      0.4701091115205356,
+      -18.18197458181202
+    ],
+    [
+      0.04839730201350739,
+      1.0924470333284797,
+      -434.9854702877149
+    ],
+    [
+      -0.00026494388527314777,
+      0.010676028870486529,
+      1.0
+    ]
+  ],
+  "note": "Escala estimada usando campo 105x65 y circulo central reglamentario r=9.15m. Valida para la vista calibrada; el paneo de camara se compensara en el siguiente paso."
+}

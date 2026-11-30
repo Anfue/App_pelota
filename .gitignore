@@ -1,0 +1,104 @@
+# Videos y partidos
+input_videos/
+output_videos/
+matches/
+output_stats/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.m4v
+
+# Modelos de inteligencia artificial
+models/
+*.pt
+*.pth
+*.onnx
+*.weights
+*.engine
+
+# Claves privadas y credenciales
+apik token key.txt
+.env
+.env.*
+*.pem
+*.key
+*credentials*.json
+*secrets*.json
+
+# Archivos generados por Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Archivos temporales y comprimidos
+*.tmp
+*.log
+*.zip
+*.rar
+*.7z
+*.pkl
+stubs/
+
+
+# Videos y partidos
+input_videos/
+output_videos/
+matches/
+output_stats/
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Modelos y entrenamiento
+models/
+training/
+runs/
+*.pt
+*.onnx
+*.pkl
+stubs/
+
+# Claves privadas
+.env
+.env.*
+*token*key*.txt
+*api*key*.txt
+*credentials*.json
+*secrets*.json
+*.pem
+*.key
+
+# Copias de seguridad
+web_backup*/
+*.zip
+*.rar
+*.7z
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Archivos temporales
+*.log
+*.tmp
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+
+# Archivos del sistema
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Editores
+.vscode/
+.idea/Nuevo Documento de texto.txt
