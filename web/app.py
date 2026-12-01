@@ -2,6 +2,8 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request, send_file, abort
 from clip_ai import media, analyze, thumbnail
 import time
+import sqlite3
+from datetime import datetime, timezone
 import shutil, hashlib, math
 from report_ai import generate
 import csv, json, subprocess, sys, uuid, threading, re, os
@@ -445,5 +447,45 @@ def save_goals(jid):
     except (ValueError,TypeError,KeyError,AttributeError): return jsonify(error='Gol inválido'),400
     with lock: write(d/'web_goals.json',sorted(clean,key=lambda g:g['time']))
     return jsonify(ok=True,goals=goal_info(d))
+
+# Local learning data stays inside the ignored matches directory.
+def learning_db():
+    db=sqlite3.connect(MATCHES/'learning.sqlite3',timeout=15)
+    db.execute('CREATE TABLE IF NOT EXISTS examples (match_id TEXT, clip TEXT, revision INTEGER, data TEXT NOT NULL, PRIMARY KEY(match_id,clip,revision))')
+    return db
+
+@app.route('/api/learning',methods=['GET','POST'])
+def learning():
+    from contextlib import closing
+    with closing(learning_db()) as db:
+        if request.method=='POST':
+            x=request.get_json(silent=True) or {}; d=folder(str(x.get('match_id','')))
+            row=next((r for r in clips(d) if r['archivo']==x.get('clip')),None)
+            if row is None: return jsonify(error='Clip no disponible'),400
+            category=x.get('category'); allowed={'Gol','Ocasión de gol','Aproximación','Sin relevancia','Parada','Tarjeta amarilla','Tarjeta roja','Otra jugada'}
+            if category not in allowed or x.get('confirmed') is not True: return jsonify(error='Selecciona una categoría y confirma la revisión'),400
+            tags=x.get('tags',[])
+            if not isinstance(tags,list) or any(not isinstance(t,str) for t in tags): return jsonify(error='Etiquetas inválidas'),400
+            start,end=float(row['clip_inicio_s']),float(row['clip_fin_s'])
+            instant=x.get('instant')
+            if instant is not None:
+                try: instant=float(instant)
+                except (TypeError,ValueError): return jsonify(error='Segundo inválido'),400
+                if not math.isfinite(instant) or not start<=instant<=end: return jsonify(error='El segundo debe estar dentro del clip'),400
+            data=dict(match_id=d.name,clip=row['archivo'],start=start,end=end,instant=instant,category=category,tags=[t.strip()[:80] for t in tags[:20] if t.strip()],side=str(x.get('side','Pendiente'))[:30],note=str(x.get('note',''))[:2000],keeper=bool(x.get('keeper')),ai=read(d/'web_ai.json',{}).get(row['archivo']),clip_sha256=None,validated_at=datetime.now(timezone.utc).isoformat())
+            h=hashlib.sha256()
+            with (d/row['archivo']).open('rb') as f:
+                for chunk in iter(lambda:f.read(1024*1024),b''): h.update(chunk)
+            data['clip_sha256']=h.hexdigest()
+            with db:
+                db.execute('BEGIN IMMEDIATE')
+                rev=db.execute('SELECT COALESCE(MAX(revision),0)+1 FROM examples WHERE match_id=? AND clip=?',(d.name,row['archivo'])).fetchone()[0]
+                data['revision']=rev
+                db.execute('INSERT INTO examples VALUES (?,?,?,?)',(d.name,row['archivo'],rev,json.dumps(data,ensure_ascii=False)))
+            return jsonify(ok=True,revision=rev)
+        rows=[json.loads(r[0]) for r in db.execute('SELECT e.data FROM examples e JOIN (SELECT match_id,clip,MAX(revision) AS rev FROM examples GROUP BY match_id,clip) l ON e.match_id=l.match_id AND e.clip=l.clip AND e.revision=l.rev')]
+        for r in rows:
+            r['available']=(MATCHES/r['match_id']/r['clip']).is_file()
+        return jsonify(examples=rows,revisions=db.execute('SELECT COUNT(*) FROM examples').fetchone()[0])
 
 if __name__=='__main__': app.run(host='127.0.0.1',port=5000,debug=False,threaded=True)
