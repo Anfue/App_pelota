@@ -102,3 +102,7 @@ desktop.ini
 # Editores
 .vscode/
 .idea/Nuevo Documento de texto.txt
+
+# Compilacion de escritorio
+/build/
+/dist/

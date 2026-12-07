@@ -8,7 +8,10 @@ import shutil, hashlib, math
 from report_ai import generate
 import csv, json, subprocess, sys, uuid, threading, re, os
 
-ROOT=Path(__file__).resolve().parent.parent
+ROOT=Path(sys.executable).resolve().parent if getattr(sys,"frozen",False) else Path(__file__).resolve().parent.parent
+def detector_command():
+    if getattr(sys,"frozen",False): return [sys.executable,"--detector"]
+    return [sys.executable,"-u",str(ROOT/"ai_match_analyzer/event_detector_v4_2.py")]
 MATCHES=ROOT/'matches'; MATCHES.mkdir(exist_ok=True)
 app=Flask(__name__)
 lock=threading.Lock(); active={}
@@ -69,7 +72,7 @@ def worker(d,video):
         duration=n/fps
         output=d/("detector_output_"+uuid.uuid4().hex)
         report(d,state="running",progress=0,message="Detectando jugadas")
-        cmd=[sys.executable,'-u',str(ROOT/'ai_match_analyzer/event_detector_v4_2.py'),'--input',str(video),'--start','0','--duration',str(duration),'--output',str(output)]
+        cmd=detector_command()+['--input',str(video),'--start','0','--duration',str(duration),'--output',str(output)]
         with (d/'analysis.log').open('a',encoding='utf-8') as log:
             with subprocess.Popen(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',env={**os.environ,'PYTHONIOENCODING':'utf-8'}) as p:
                 for line in p.stdout:
@@ -86,6 +89,12 @@ def worker(d,video):
     except Exception as e: report(d,state='error',progress=0,message=str(e))
     finally:
         with lock: active.pop(d.name,None)
+
+@app.get('/original/<jid>')
+def full_video(jid):
+    p=original(folder(jid))
+    if not p: abort(404)
+    return send_file(p,conditional=True)
 
 @app.get('/')
 def index(): return render_template('index.html')
@@ -389,7 +398,7 @@ def expansion_worker(d,video,mode,reuse):
         cap=cv2.VideoCapture(str(video)); fps=cap.get(cv2.CAP_PROP_FPS); n=cap.get(cv2.CAP_PROP_FRAME_COUNT); cap.release()
         if fps<=0 or n<=0: raise ValueError('Vídeo inválido')
         duration=n/fps; threshold,limit,rate=MODES[mode]
-        cmd=[sys.executable,'-u',str(ROOT/'ai_match_analyzer/event_detector_v4_2.py'),'--input',str(video),'--start','0','--duration',str(duration),'--min-score',str(threshold),'--max-clips',str(limit),'--clips-per-minute',str(rate),'--output',str(out)]
+        cmd=detector_command()+['--input',str(video),'--start','0','--duration',str(duration),'--min-score',str(threshold),'--max-clips',str(limit),'--clips-per-minute',str(rate),'--output',str(out)]
         if reuse: cmd+=['--reuse-indicators',str(d/'indicadores.csv')]
         count=0
         with (d/'expansion.log').open('a',encoding='utf-8') as log:
@@ -418,7 +427,7 @@ def expand(jid):
         video=original(d)
         if mode not in MODES or not video or status(d).get('state')!='done' or not (d/'candidatos.csv').is_file(): return jsonify(error='Se requiere partido terminado y vídeo original'),400
         if reuse and not (d/'indicadores.csv').is_file(): return jsonify(error='No hay indicadores previos'),400
-        if not (ROOT/'ai_match_analyzer/event_detector_v4_2.py').is_file(): return jsonify(error='Falta detector V4.2'),400
+        if not getattr(sys,'frozen',False) and not (ROOT/'ai_match_analyzer/event_detector_v4_2.py').is_file(): return jsonify(error='Falta detector V4.2'),400
         active[jid]=True
         try:
             write(d/'web_expansion.json',dict(state='running',message='Preparando ampliación'))

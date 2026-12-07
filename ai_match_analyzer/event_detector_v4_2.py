@@ -87,7 +87,7 @@ def main():
     p.add_argument('--duration',type=float,default=120)
     p.add_argument('--model',default='models/best.pt')
     p.add_argument('--output',default='matches/prueba_eventos_local_v4_2')
-    p.add_argument('--device',default='0')
+    p.add_argument('--device',default='auto')
     p.add_argument('--min-score',type=float,default=.30)
     p.add_argument('--clips-per-minute',type=float,default=.65)
     p.add_argument('--max-clips',type=int,default=50)
@@ -112,6 +112,9 @@ def main():
         rows=[r for r in rows if a.start<=r['time']<end/fps]
     else:
         from ultralytics import YOLO
+        import torch
+        if a.device=='auto': a.device='0' if torch.cuda.is_available() else 'cpu'
+        print('Dispositivo:',a.device,flush=True)
         model=YOLO(a.model)
         cap.set(cv2.CAP_PROP_POS_FRAMES,first)
         rows=[]; prev=None; prev_mask=None; prev_players=[]; prev_ball=None; prev_t=None
